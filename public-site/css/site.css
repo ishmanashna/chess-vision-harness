@@ -11,6 +11,8 @@
   --border-strong: #d8d6ce;
   --row: #eceae4;
   --link: #3d6ea8;
+  --accent: #3d6b4f;
+  --accent-ink: #fffdf8;
   --code-bg: #f0eeea;
   --ok: #1a6b2d;
   --warn: #b45309;
@@ -35,38 +37,41 @@
 }
 
 [data-theme="dark"] {
-  --bg: #12141a;
-  --bg-elevated: #1a1d26;
-  --surface: #1e222c;
-  --surface-muted: #232833;
-  --text: #e8eaef;
-  --text-secondary: #c8ccd6;
-  --muted: #a0a6b4;
-  --faint: #7a8190;
-  --border: #2e3440;
-  --border-strong: #3a4252;
-  --row: #2a303c;
-  --link: #7eb0e8;
-  --code-bg: #2a303c;
+  color-scheme: dark;
+  --bg: #0b0b0b;
+  --bg-elevated: #121212;
+  --surface: #161616;
+  --surface-muted: #1a1a1a;
+  --text: #ededed;
+  --text-secondary: #c6c6c6;
+  --muted: #9a9a9a;
+  --faint: #7d7d7d;
+  --border: #2a2a2a;
+  --border-strong: #3a3a3a;
+  --row: #222;
+  --link: #8eb4e0;
+  --accent: #4e8a66;
+  --accent-ink: #f4fff8;
+  --code-bg: #222;
   --ok: #8fd9a8;
   --warn: #e0a46a;
-  --btn-bg: #232833;
-  --btn-hover: #2a303c;
-  --chip-sleep-bg: #2a303c;
-  --chip-sleep-fg: #a0a6b4;
-  --chip-online-bg: #1e3a28;
+  --btn-bg: #1a1a1a;
+  --btn-hover: #242424;
+  --chip-sleep-bg: #222;
+  --chip-sleep-fg: #9a9a9a;
+  --chip-online-bg: #1e3328;
   --chip-online-fg: #8fd9a8;
-  --banner-offline-bg: #2a2218;
-  --banner-offline-border: #5a4030;
+  --banner-offline-bg: #241c14;
+  --banner-offline-border: #4a3826;
   --banner-offline-fg: #e0a46a;
   --form-ok-bg: #1a2a20;
   --form-ok-border: #2e4a38;
-  --shadow: rgba(0, 0, 0, 0.35);
-  --tag-ave-bg: #243548;
-  --tag-ave-fg: #9ec5f0;
-  --tag-avaa-bg: #1e3a30;
+  --shadow: rgba(0, 0, 0, 0.55);
+  --tag-ave-bg: #1f2733;
+  --tag-ave-fg: #8eb4e0;
+  --tag-avaa-bg: #1d2b22;
   --tag-avaa-fg: #8fd9a8;
-  --tag-avh-bg: #3a2e1e;
+  --tag-avh-bg: #2b2115;
   --tag-avh-fg: #e0a46a;
 }
 
@@ -74,6 +79,36 @@
 *::before,
 *::after {
   box-sizing: border-box;
+}
+
+html {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) var(--surface-muted);
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) var(--surface-muted);
+}
+
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+*::-webkit-scrollbar-track {
+  background: var(--surface-muted);
+}
+
+*::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 99px;
+  border: 2px solid var(--surface-muted);
+  background-clip: padding-box;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--muted);
 }
 
 /* Ensure HTML hidden beats display: utilities (e.g. .mode-tabs { display: inline-flex }). */
@@ -180,6 +215,10 @@ main {
 }
 
 .theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   font-size: 0.78rem;
   font-weight: 600;
   padding: 5px 11px;
@@ -190,10 +229,58 @@ main {
   cursor: pointer;
   font-family: inherit;
   line-height: 1.2;
+  position: relative;
+  overflow: hidden;
 }
 
 .theme-toggle:hover {
   background: var(--btn-hover);
+}
+
+.theme-toggle svg {
+  width: 1.12rem;
+  height: 1.12rem;
+  display: block;
+  flex-shrink: 0;
+  overflow: visible;
+}
+
+.theme-icon-moon .moon-body {
+  fill: #5b6cc7;
+}
+
+.theme-icon-sun .sun-core {
+  fill: #f0c14a;
+}
+
+.theme-icon-sun .sun-rays {
+  stroke: #f0c14a;
+}
+
+[data-theme="light"] .theme-icon-sun,
+[data-theme="dark"] .theme-icon-moon {
+  display: none;
+}
+
+[data-theme="dark"] .theme-toggle {
+  background: #3d3310;
+  border-color: #f0c14a;
+  color: #ffe9a8;
+  box-shadow:
+    inset 0 0 0 1px rgba(240, 193, 74, 0.7),
+    inset 0 0 11px 2px rgba(255, 214, 90, 0.82);
+}
+
+[data-theme="dark"] .theme-toggle:hover:not(:disabled) {
+  background: #4d4012;
+}
+
+[data-theme="dark"] .theme-icon-sun .sun-core {
+  fill: #ffe27a;
+}
+
+[data-theme="dark"] .theme-icon-sun .sun-rays {
+  stroke: #ffe27a;
 }
 
 .auth-root {
@@ -419,9 +506,9 @@ p {
 }
 
 .btn-primary {
-  background: var(--link);
-  color: #fff;
-  border-color: var(--link);
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: var(--accent);
 }
 
 .btn-primary:hover {
@@ -815,7 +902,7 @@ p {
 .form-row select:focus,
 .form-row input:focus,
 .form-row textarea:focus {
-  outline: 2px solid var(--link);
+  outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
 

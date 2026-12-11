@@ -157,6 +157,10 @@
     if (navPath() === "/ops") a.classList.add("active");
   }
 
+  var THEME_ICONS =
+    '<svg class="theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path class="moon-body" d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>' +
+    '<svg class="theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle class="sun-core" cx="12" cy="12" r="4.05"/><g class="sun-rays" fill="none" stroke-width="1.85" stroke-linecap="round"><path d="M12 3.1v2.15M12 18.75v2.15M3.1 12h2.15M18.75 12h2.15M5.95 5.95l1.52 1.52M16.53 16.53l1.52 1.52M5.95 18.05l1.52-1.52M16.53 7.47l1.52-1.52"/></g></svg>';
+
   function currentTheme() {
     return document.documentElement.getAttribute("data-theme") === "dark"
       ? "dark"
@@ -170,7 +174,8 @@
       localStorage.setItem(THEME_KEY, t);
     } catch (_err) {}
     document.querySelectorAll("[data-theme-toggle]").forEach(function (btn) {
-      btn.textContent = t === "dark" ? "Light mode" : "Dark mode";
+      btn.innerHTML =
+        THEME_ICONS + "<span>" + (t === "dark" ? "Light mode" : "Dark mode") + "</span>";
       btn.setAttribute(
         "aria-label",
         t === "dark" ? "Switch to light mode" : "Switch to dark mode"
