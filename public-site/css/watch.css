@@ -851,7 +851,6 @@
 
 /* Finished-game quality labels remain readable without color. */
 .move-analysis-status { color: var(--faint); font-size: .75rem; line-height: 1.5; overflow-wrap: anywhere; }
-.move-detail { color: var(--text-secondary); font-size: .8rem; line-height: 1.45; margin: 0 0 6px; overflow-wrap: anywhere; }
 .move-quality.is-great, .move-quality.is-brilliant { color: #287b56; }
 [data-theme="dark"] .move-quality.is-great, [data-theme="dark"] .move-quality.is-brilliant { color: #80d6af; }
 .move-quality.is-brilliant { color: #087f8c; }
