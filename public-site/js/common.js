@@ -251,6 +251,23 @@
     "composer-2.5": 0.94,
     "deepseek-v4-1-flash-inferx": 0.21,
     "jev-latest": 0.01,
+    // Same footprint formula as above (AA output tokens/120M peg):
+    // GPT-6.1 Terra: $0.37→$0.185 cached (3.7M*$0.05) + $0.082 input ($1/M)
+    // + $0.32 output base ($5/M * 64k) * ~0.49 scale (59.9k/task) = $0.42.
+    "gpt-6-1-terra-p6wzkv": 0.42,
+    // GPT-6.2 Sol: pricing unchanged from 6.1 Sol ($2/$10, cache $0.10);
+    // 40.4k out/task -> ~0.33 scale: $0.37 + $0.164 + $0.64*0.33 = $0.75.
+    "gpt-6-2-sol-hlic6q": 0.75,
+    // Muse Ember 1.1 (Meta list $0.07/$0.35, cached $0.002/M; 95.9k/task
+    // -> ~0.79 scale): $0.0074 + $0.0057 + $0.0224*0.79 = $0.03.
+    "muse-ember-1-1-xak64c": 0.03,
+    // DeepSeek V4.1 Flash 1214 ($0.30/$1.20, cache $0.006/M at 98% discount;
+    // 208k/task -> ~1.71 scale): $0.0222 + $0.0246 + $0.0768*1.71 = $0.18.
+    "deepseek-v4-1-flash-1214-opencode-free": 0.18,
+    // Space Bunny = MiniMax-M3.1-Flash ($0.15/$0.60, cache $0.015/M at 90%
+    // discount; 138k/task -> ~1.14 scale): $0.0555 + $0.0123 + $0.0384*1.14
+    // = $0.11.
+    "space-bunny-f411qe": 0.11,
   };
 
   // AA Intelligence Index from live artificialanalysis.ai (highest reasoning).
@@ -278,6 +295,16 @@
     "claude-sonnet-4.5": 21,
     "composer-2.5": 26,
     "deepseek-v4-1-flash-inferx": 40,
+    // Highest published reasoning effort, AA Intelligence Index (live
+    // artificialanalysis.ai). Sources: /models/gpt-6-1-terra/ (51 max),
+    // /models/gpt-6-2-sol/ (57 max), /models/muse-ember-1-1/ (41 max),
+    // /models/deepseek-v4-1-flash/ (41 max, "1214" SKU),
+    // /models/minimax-m3-1-flash/ (29; Space Bunny stealth = M3.1-Flash).
+    "gpt-6-1-terra-p6wzkv": 51,
+    "gpt-6-2-sol-hlic6q": 57,
+    "muse-ember-1-1-xak64c": 41,
+    "deepseek-v4-1-flash-1214-opencode-free": 41,
+    "space-bunny-f411qe": 29,
   };
 
   function lookupAgentCostUsd(agent) {
