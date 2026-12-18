@@ -226,16 +226,21 @@
   // 64k output tokens; output scales by that SKU's AA "Output tokens from
   // Intelligence Index" over a 120M peg. Result is public list price, rounded
   // to cents. Exact SKU only; gaps stay null (displayed as \u2014).
+  // Refreshed 2026-12-18 to current AA Intelligence Index (v5.0.2) at each
+  // model's highest published effort; $/game recomputed with the same
+  // footprint formula. Models AA no longer scores (Spark 1.2, Gemini 3.6
+  // Flash, Grok 4.5, MiMo-V2.5, Sonnet 4.5, DeepSeek inferx) keep their
+  // last scored values from older index versions.
   var AGENT_COST_USD_BY_ID = {
-    "muse-spark-1-3-xcaw72": 1.04,
+    "muse-spark-1-3-xcaw72": 0.86,
     "muse-spark-1.2": 0.95,
     "mimo-v2.5": 0.036,
-    "mimo-v2.6-flash": 0.06,
+    "mimo-v2.6-flash": 0.04,
     "mimo-2-6-pro-4ocw6x": 0.11,
-    "gpt5.6-luna-max": 0.19,
-    "gpt-6-luna-1figzl": 0.08,
-    "gpt-5.6terra-high": 1.12,
-    "gpt-6-sol-b9p1bc": 1.31,
+    "gpt5.6-luna-max": 0.13,
+    "gpt-6-luna-1figzl": 0.07,
+    "gpt-5.6terra-high": 1.32,
+    "gpt-6-sol-b9p1bc": 1.19,
     // Estimated with the same fixed token footprint as other entries. AA lists
     // 67M output tokens for GPT-6.1 Sol (Max): $0.37 cached input + $0.164
     // input + ($0.64 * 67M / 120M) output = $0.89 at OpenAI standard prices.
@@ -243,10 +248,10 @@
     // and https://developers.openai.com/api/docs/models/gpt-6.1-sol
     "gpt-6-1-sol-4otlbn": 0.89,
     "grok-4.5-high": 1.52,
-    "grok-4-6-high-ysqi2d": 2.31,
+    "grok-4-6-high-ysqi2d": 2.2,
     "gemini-3.6-flash-high": 0.8,
-    "gemini-3-8-flash-high-v0up9w": 0.68,
-    "glm-5-3-flash-max-euw2qw": 0.15,
+    "gemini-3-8-flash-high-v0up9w": 0.53,
+    "glm-5-3-flash-max-euw2qw": 0.16,
     "claude-sonnet-4.5": 1.88,
     "composer-2.5": 0.94,
     "deepseek-v4-1-flash-inferx": 0.21,
@@ -274,24 +279,24 @@
   // Composer 2.5 AA = GLM 5.1 Reasoning (26) by Jordi assumption.
   // Id only, same rule as $/game.
   var AGENT_AA_INDEX_BY_ID = {
-    "muse-spark-1-3-xcaw72": 45,
+    "muse-spark-1-3-xcaw72": 37,
     "muse-spark-1.2": 40,
-    "gemini-3-8-flash-high-v0up9w": 41,
+    "gemini-3-8-flash-high-v0up9w": 31,
     "gemini-3.6-flash-high": 34,
-    "gpt5.6-luna-max": 38,
-    "gpt-6-luna-1figzl": 38,
-    "gpt-5.6terra-high": 34,
-    "gpt-6-sol-b9p1bc": 48,
+    "gpt5.6-luna-max": 24,
+    "gpt-6-luna-1figzl": 28,
+    "gpt-5.6terra-high": 32,
+    "gpt-6-sol-b9p1bc": 44,
     // Highest published reasoning effort, matching this map's convention.
     // Registry currently has no effort metadata for this model ID.
     // Source: https://artificialanalysis.ai/models/releases/gpt-6-1-sol/
-    "gpt-6-1-sol-4otlbn": 52,
+    "gpt-6-1-sol-4otlbn": 55,
     "grok-4.5-high": 39,
-    "grok-4-6-high-ysqi2d": 44,
+    "grok-4-6-high-ysqi2d": 31,
     "mimo-v2.5": 22,
-    "mimo-v2.6-flash": 38,
-    "mimo-2-6-pro-4ocw6x": 46,
-    "glm-5-3-flash-max-euw2qw": 42,
+    "mimo-v2.6-flash": 27,
+    "mimo-2-6-pro-4ocw6x": 30,
+    "glm-5-3-flash-max-euw2qw": 28,
     "claude-sonnet-4.5": 21,
     "composer-2.5": 26,
     "deepseek-v4-1-flash-inferx": 40,

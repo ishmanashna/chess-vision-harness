@@ -47,7 +47,7 @@ def test_home_mini_ladder_full_columns(create_client):
     assert ">% pieces</th>" not in html
     assert ">Performance</th>" in html
     assert 'data-sort="elo"' not in html
-    assert "100 rated games" in html
+    assert "separate from game Elo" in html
     assert "not an official human rating" in html
     assert "Estimated Elo" not in html
     assert "Est. Elo (play)" not in html
@@ -73,7 +73,7 @@ def test_home_mini_ladder_full_columns(create_client):
     assert ">Benchmark</h2>" in html
     assert "collaborative public benchmark" in html
     assert "These guys used to really suck at chess" in html
-    assert "normal intelligence indexes" in html
+    assert "relationship to broader intelligence" in html
     assert "flavor snapshot" not in html
     assert "casual shorthand" not in html
 
@@ -200,7 +200,7 @@ def test_home_benchmark_cost_and_aa_index_in_common_js():
     assert "lookupAgentAaIndex" in js
     assert "formatAaIndex" in js
     assert "unified || homeBenchmark" in js
-    assert "Widely / very loosely estimated" in js
-    assert "Does not account for subscriptions" in js
+    assert "Rough estimated API dollars" in js
+    assert "excludes subscriptions" in js
     assert "formatRatePctWhole" not in js
     assert "homeBenchmark ? 7" not in js
