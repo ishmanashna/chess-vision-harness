@@ -791,7 +791,7 @@ class BoardController:
             return f"{model} resigned"
         if reason == "inactivity":
             return "No result (idle timeout)"
-        return reason
+        return reason[:1].upper() + reason[1:] if reason else reason
 
     def resolve_end_reason(self, state: Dict[str, Any], game_id: str) -> Optional[str]:
         reason = state.get("end_reason")
@@ -1315,16 +1315,16 @@ class BoardController:
     def _get_game_over_reason(self, board: chess.Board) -> str:
         if board.is_checkmate():
             winner = "White" if board.turn == chess.BLACK else "Black"
-            return f"checkmate ({winner} wins)"
+            return f"Checkmate ({winner} wins)"
         if board.is_stalemate():
-            return "stalemate"
+            return "Stalemate"
         if board.is_insufficient_material():
-            return "insufficient material"
+            return "Insufficient material"
         if board.is_fifty_moves():
-            return "fifty-move rule"
+            return "Fifty-move rule"
         if board.is_repetition():
-            return "repetition"
-        return "game over"
+            return "Repetition"
+        return "Game over"
 
     def _auto_save_pgn(self, game_id: str, state: Dict[str, Any]) -> None:
         try:

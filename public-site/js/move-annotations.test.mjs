@@ -26,7 +26,7 @@ test("evaluation changes stay White-relative while labels identify the mover", (
 
 test("mate scores preserve winner and do not claim a numeric delta", () => {
   assert.equal(scoreText({cp:null, mate:-3, winner:"black"}), "-M3");
-  assert.equal(scoreText({cp:null, mate:0, winner:"white"}), "Checkmate (white)");
+  assert.equal(scoreText({cp:null, mate:0, winner:"white"}), "Checkmate (White)");
   assert.doesNotMatch(detailText({...row, after:{cp:null,mate:2,winner:"white"}}), /Δ/);
   assert.equal(scoreText(null), "Unavailable");
 });

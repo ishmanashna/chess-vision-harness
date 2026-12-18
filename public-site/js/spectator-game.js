@@ -7,7 +7,7 @@ import { pinScrollToBottom } from "./moves-scroll.js";
 import { bindLiveHealthGate } from "./live-health-gate.js";
 import { createLivePollLoop } from "./live-poll-loop.js";
 
-import { annotationAt, badgeHtml, analysisSummary, analysisFailure, savedScore, scoreText, fetchSavedAnalysis } from "./move-annotations.js?v=8";
+import { annotationAt, badgeHtml, analysisSummary, analysisFailure, savedScore, scoreText, fetchSavedAnalysis } from "./move-annotations.js?v=9";
 
 const QUALITY_POLL_MAX = 40;
 const PLAY_RATING_TIP =
@@ -43,11 +43,12 @@ function abbreviateName(value) {
 function normalizeGameText(value, state) {
   let text = String(value || "");
   const normalize = window.CVH && window.CVH.normalizeModelDisplayName;
-  if (!normalize) return text;
-  [state.model_display_name, state.white_display_name, state.black_display_name].filter(Boolean).forEach(name => {
-    text = text.split(name).join(normalize(name));
-  });
-  return text;
+  if (normalize) {
+    [state.model_display_name, state.white_display_name, state.black_display_name].filter(Boolean).forEach(name => {
+      text = text.split(name).join(normalize(name));
+    });
+  }
+  return text.replace(/^[a-z]/, (c) => c.toUpperCase());
 }
 
 function syncHeights() {
@@ -491,7 +492,7 @@ async function main() {
       bar.style.bottom = "auto";
     }
     const context = (annotationAt(moveAnalysis, ply) || {}).terminal_context;
-    renderGameState(lastState, {text: scoreText(score) + (context && context.kind === "unclaimed_draw" ? " · draw claim available" : "")});
+    renderGameState(lastState, {text: scoreText(score) + (context && context.kind === "unclaimed_draw" ? " · Draw claim available" : "")});
     return true;
   }
 

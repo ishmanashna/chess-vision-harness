@@ -33,7 +33,7 @@ export function annotationAt(analysis, ply) {
 
 export function scoreText(score) {
   if (!score) return "Unavailable";
-  if (score.mate != null) return score.mate === 0 ? "Checkmate (" + score.winner + ")" : (score.winner === "black" ? "-" : "+") + "M" + Math.abs(score.mate);
+  if (score.mate != null) return score.mate === 0 ? "Checkmate (" + (score.winner === "black" ? "Black" : "White") + ")" : (score.winner === "black" ? "-" : "+") + "M" + Math.abs(score.mate);
   if (!Number.isFinite(score.cp)) return "Unavailable";
   return (score.cp > 0 ? "+" : "") + (score.cp / 100).toFixed(2);
 }
