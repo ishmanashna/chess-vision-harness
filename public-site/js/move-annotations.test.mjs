@@ -24,6 +24,13 @@ test("evaluation changes stay White-relative while labels identify the mover", (
   assert.doesNotMatch(badgeHtml(row), /percentage points/);
 });
 
+test("live provisional analysis is accepted like complete", () => {
+  const live = {...analysis, status: "live"};
+  assert.equal(annotationAt(live, 1), row);
+  assert.equal(savedScore(live, 1), row.after);
+  assert.match(analysisSummary(live), /Live estimate/);
+});
+
 test("mate scores preserve winner and do not claim a numeric delta", () => {
   assert.equal(scoreText({cp:null, mate:-3, winner:"black"}), "-M3");
   assert.equal(scoreText({cp:null, mate:0, winner:"white"}), "Checkmate (White)");

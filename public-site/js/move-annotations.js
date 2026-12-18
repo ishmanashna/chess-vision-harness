@@ -26,7 +26,7 @@ export function analysisFailure(error) {
 }
 
 export function annotationAt(analysis, ply) {
-  if (!analysis || analysis.status !== "complete" || ply < 1) return null;
+  if (!analysis || (analysis.status !== "complete" && analysis.status !== "live") || ply < 1) return null;
   const row = analysis.plies && analysis.plies[ply - 1];
   return row && row.ply === ply ? row : null;
 }
@@ -60,6 +60,7 @@ export function badgeHtml(row) {
 }
 
 export function analysisSummary(analysis) {
+  if (analysis && analysis.status === "live") return "Live estimate — final analysis pending";
   if (!analysis || analysis.status !== "complete") return analysis && analysis.reason || "Move analysis unavailable";
   const profile = analysis.profile || {};
   return "Estimated labels - " + (profile.engine || "Unknown engine") + ", depth " + profile.depth + ". Analysis budget not yet validated.";
@@ -73,6 +74,6 @@ export function detailText(row) {
 }
 
 export function savedScore(analysis, ply) {
-  if (!analysis || analysis.status !== "complete") return null;
+  if (!analysis || (analysis.status !== "complete" && analysis.status !== "live")) return null;
   return ply === 0 && analysis.plies.length ? analysis.plies[0].before : (annotationAt(analysis, ply) || {}).after || null;
 }

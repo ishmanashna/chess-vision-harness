@@ -7,7 +7,7 @@ import { pinScrollToBottom } from "./moves-scroll.js";
 import { bindLiveHealthGate } from "./live-health-gate.js";
 import { createLivePollLoop } from "./live-poll-loop.js";
 
-import { annotationAt, badgeHtml, analysisSummary, analysisFailure, savedScore, scoreText, fetchSavedAnalysis } from "./move-annotations.js?v=9";
+import { annotationAt, badgeHtml, analysisSummary, analysisFailure, detailText, savedScore, scoreText, fetchSavedAnalysis } from "./move-annotations.js?v=10";
 
 const QUALITY_POLL_MAX = 40;
 const PLAY_RATING_TIP =
@@ -105,7 +105,7 @@ async function main() {
   let lastMoveRows = null;
   let lastState = null;
   let moveAnalysis = null;
-  let analysisQualityAt = null;
+  let lastAnalysisSig = "";
   let analysisLoading = false;
   let selectedPly = 0;
   let qualityWaitAttempts = 0;
@@ -497,25 +497,27 @@ async function main() {
   }
 
   async function loadMoveAnalysis(s) {
-    if (!s.game_over || analysisLoading) return;
-    if (moveAnalysis && moveAnalysis.status !== "pending" && analysisQualityAt === s.quality_at) return;
+    if (analysisLoading) return;
+    const sig =
+      (s.game_over ? "done" : "live") + "|" + (s.quality_at || "") + "|" + (s.move_count != null ? s.move_count : "");
+    if (sig === lastAnalysisSig && moveAnalysis) return;
     analysisLoading = true;
     try {
-      moveAnalysis = await fetchSavedAnalysis("/api/games/" + encodeURIComponent(GAME_ID) + "/annotations");
-      analysisQualityAt = s.quality_at;
+      const payload = await fetchSavedAnalysis("/api/games/" + encodeURIComponent(GAME_ID) + "/annotations");
+      lastAnalysisSig = sig;
+      if (payload.status === "complete" || payload.status === "live" || !moveAnalysis) {
+        moveAnalysis = payload;
+      }
     } catch (error) {
-      moveAnalysis = {status: "unavailable", reason: analysisFailure(error)};
-      analysisQualityAt = s.quality_at;
+      lastAnalysisSig = sig;
+      if (!moveAnalysis) {
+        moveAnalysis = {status: "unavailable", reason: analysisFailure(error)};
+      }
     } finally {
       analysisLoading = false;
     }
-    const status = document.getElementById("move-analysis-status");
-    if (status) {
-      status.textContent = analysisSummary(moveAnalysis);
-      status.hidden = moveAnalysis.status === "complete";
-      const heading = status.parentElement.querySelector("h2");
-      if (heading) heading.title = analysisSummary(moveAnalysis);
-    }
+    const heading = document.getElementById("moves-heading");
+    if (heading) heading.title = analysisSummary(moveAnalysis);
     if (lastMoveRows) renderMoves(lastMoveRows, selectedPly);
     applySavedEval(selectedPly);
   }
@@ -623,6 +625,22 @@ async function main() {
         scrubToPly(ply, true);
       });
     });
+    const detail = document.getElementById("move-detail");
+    if (detail) {
+      const row = annotationAt(moveAnalysis, sel);
+      if (row) {
+        const label = row.label ? row.label[0].toUpperCase() + row.label.slice(1) : "";
+        detail.textContent =
+          (moveAnalysis.status === "live" ? "Live estimate — " : "") +
+          (label ? label + " · " : "") +
+          detailText(row) +
+          (row.best_move_san ? " · Best: " + row.best_move_san : "");
+        detail.hidden = false;
+      } else {
+        detail.textContent = "";
+        detail.hidden = true;
+      }
+    }
     syncMovesScroll(el, sel, tipPly);
   }
 

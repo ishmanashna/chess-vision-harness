@@ -117,12 +117,18 @@ def save_analysis(game_dir: Path, analysis: dict) -> None:
 
 
 def annotations_payload(game_dir: Path, state: dict) -> dict:
-    if state.get("status") != "finished":
-        return {"status": "unavailable", "reason": "Annotations are available for finished games only"}
     path = game_dir / "move-analysis.json"
     if not path.is_file():
-        pending = (not state.get("quality_at") or state.get("quality_provisional")) and state.get("result") not in {None, "*"}
-        return {"status": "pending" if pending else "unavailable", "reason": "Analysis pending" if pending else "No saved move analysis yet"}
+        pending = state.get("status") == "in_progress" or (
+            (not state.get("quality_at") or state.get("quality_provisional"))
+            and state.get("result") not in {None, "*"}
+        )
+        reason = (
+            "Live analysis pending"
+            if state.get("status") == "in_progress"
+            else "Analysis pending" if pending else "No saved move analysis yet"
+        )
+        return {"status": "pending" if pending else "unavailable", "reason": reason}
     try:
         if path.stat().st_size > 2_000_000:
             raise ValueError("Analysis file too large")
@@ -132,6 +138,9 @@ def annotations_payload(game_dir: Path, state: dict) -> dict:
             return {"status": "unavailable", "reason": "Saved analysis does not match this game/version"}
         if analysis.get("status") != "complete" or len(analysis.get("plies", [])) != len(state.get("moves") or []):
             return {"status": "unavailable", "reason": "Saved analysis is incomplete"}
+        provisional = bool((analysis.get("profile") or {}).get("provisional"))
+        if state.get("status") != "finished" and not provisional:
+            return {"status": "unavailable", "reason": "Annotations are available for finished games only"}
         # Explicit projection: never publish engine PVs or arbitrary artifact fields.
         rows = []
         board = chess.Board(state.get("start_fen") or chess.STARTING_FEN)
@@ -160,8 +169,8 @@ def annotations_payload(game_dir: Path, state: dict) -> dict:
                     "passes": [{key: item.get(key) for key in ("depth", "best_chance", "second_chance", "played_chance", "discovery_gain_pp", "label")} for item in evidence.get("passes", [])]}
             rows.append(projected)
             board.push_uci(row["uci"])
-        profile = {key: analysis.get("profile", {}).get(key) for key in ("engine", "author", "engine_sha256", "network", "depth", "threads", "hash_mb", "limit_strength", "score_perspective", "quality_version", "label_version", "budget_validated")}
+        profile = {key: analysis.get("profile", {}).get(key) for key in ("engine", "author", "engine_sha256", "network", "depth", "threads", "hash_mb", "limit_strength", "score_perspective", "quality_version", "label_version", "budget_validated", "provisional")}
         exceptional = {key: analysis.get("exceptional_profile", {}).get(key) for key in ("version", "evidence_version", "enabled", "multipv", "critical_gap_pp", "minimum_chance", "alternative_winning_chance", "sacrifice_min_cp", "near_best_loss_pp", "discovery")}
-        return {"status": "complete", "schema_version": SCHEMA_VERSION, "analysed_at": analysis.get("analysed_at"), "profile": profile, "exceptional_profile": exceptional, "thresholds": analysis.get("thresholds", THRESHOLDS), "plies": rows}
+        return {"status": "live" if provisional else "complete", "schema_version": SCHEMA_VERSION, "analysed_at": analysis.get("analysed_at"), "profile": profile, "exceptional_profile": exceptional, "thresholds": analysis.get("thresholds", THRESHOLDS), "plies": rows}
     except (OSError, ValueError, TypeError, AttributeError, KeyError):
         return {"status": "unavailable", "reason": "Saved analysis could not be read"}

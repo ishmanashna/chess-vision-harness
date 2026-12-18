@@ -151,6 +151,18 @@ def test_missing_and_bad_artifacts_are_honest(tmp_path):
     assert annotations_payload(tmp_path, pending)["status"] == "unavailable"
 
 
+def test_provisional_analysis_serves_live_for_in_progress(tmp_path):
+    analysis = fixture_analysis()
+    analysis["profile"]["provisional"] = True
+    save_analysis(tmp_path, analysis)
+    live = annotations_payload(tmp_path, dict(state(), status="in_progress", result="*"))
+    assert live["status"] == "live"
+    assert live["profile"]["provisional"] is True
+    assert len(live["plies"]) == len(MOVES)
+    # Finished game whose final pass has not landed yet stays "live", not "complete".
+    assert annotations_payload(tmp_path, state())["status"] == "live"
+
+
 def test_finish_persists_annotations_without_agent_surface_changes(tmp_path, monkeypatch):
     from chess_harness import quality_finish
     gm = GameManager(str(tmp_path))

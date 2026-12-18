@@ -197,6 +197,18 @@ def run_provisional_game_quality(
                 move_count=move_count,
             )
             gm.save_state(game_id, state)
+            if quality.move_analysis is not None:
+                try:
+                    from .move_annotations import save_analysis
+
+                    provisional = dict(quality.move_analysis)
+                    provisional["profile"] = {
+                        **(provisional.get("profile") or {}),
+                        "provisional": True,
+                    }
+                    save_analysis(gm.get_game_dir(game_id), provisional)
+                except Exception:
+                    _log.exception("provisional move-analysis save failed for %s", game_id)
     except Exception:
         _log.exception("failed to patch provisional quality for %s", game_id)
         return False
