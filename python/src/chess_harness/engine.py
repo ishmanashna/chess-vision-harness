@@ -5,7 +5,11 @@ Chess engine adapters: opponent play and full-strength eval.
 from __future__ import annotations
 
 import chess.engine
+import logging
 import random
+import subprocess
+import sys
+import threading
 from collections import OrderedDict
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Protocol, Union
@@ -14,7 +18,27 @@ from .inverse_sf import play_inverse_sf_move
 from .opponents import Opponent, stockfish_skill_to_elo
 from .paths import resolve_stockfish
 
+logger = logging.getLogger(__name__)
+
+# A warm Stockfish spawn answers the UCI handshake in ~0.5s. Allow 20s so a
+# cold-cache / AV-scanned first exec of the unsigned ~80MB binary does not
+# trip python-chess's handshake timeout (a bare TimeoutError with an empty
+# message), and retry a timed-out spawn once — by then the binary is warm.
+DEFAULT_UCI_TIMEOUT = 20.0
+
 LaunchCommand = Union[str, List[str]]
+
+
+def _no_window_popen_args() -> Dict[str, Any]:
+    """Spawn console-subsystem engines (e.g. Stockfish) without a window.
+
+    The server runs hidden with no console of its own, so a console child
+    would otherwise allocate a new visible console window per engine.
+    Engine stdio is piped by python-chess, unaffected by CREATE_NO_WINDOW.
+    """
+    if sys.platform == "win32":
+        return {"creationflags": subprocess.CREATE_NO_WINDOW}
+    return {}
 
 STOCKFISH_RATED_POOL = "__stockfish_rated__"
 STOCKFISH_EVAL_POOL = "__stockfish_eval__"
@@ -136,19 +160,50 @@ def merged_harness(opponent: Opponent, override: Optional[Dict[str, Any]] = None
 class UciEngineAdapter:
     """Generic UCI engine wrapper."""
 
-    def __init__(self, launch_command: LaunchCommand, *, uci_timeout: float = 10.0):
+    def __init__(self, launch_command: LaunchCommand, *, uci_timeout: float = DEFAULT_UCI_TIMEOUT):
         self.launch_command = launch_command
         self.uci_timeout = uci_timeout
         self.engine = None
         self._initialize_engine()
 
-    def _initialize_engine(self):
-        try:
-            self.engine = chess.engine.SimpleEngine.popen_uci(
-                self.launch_command, timeout=self.uci_timeout
+    def _describe_init_error(self, e: Exception) -> str:
+        if isinstance(e, TimeoutError):
+            return (
+                f"timed out after {self.uci_timeout:g}s waiting for the "
+                "engine to answer the UCI handshake ('uci' -> 'uciok')"
             )
-        except Exception as e:
-            raise RuntimeError(f"Failed to initialize UCI engine ({self.launch_command}): {e}") from e
+        detail = str(e).strip()
+        return f"{type(e).__name__}: {detail}" if detail else type(e).__name__
+
+    def _initialize_engine(self):
+        # Retry once on timeout only: a stalled first exec (cold page cache,
+        # on-access AV scan) usually succeeds immediately after, while a
+        # deterministic failure (missing/incompatible binary) fails fast.
+        for attempt in range(2):
+            try:
+                self.engine = chess.engine.SimpleEngine.popen_uci(
+                    self.launch_command,
+                    timeout=self.uci_timeout,
+                    **_no_window_popen_args(),
+                )
+                return
+            except TimeoutError as e:
+                if attempt == 0:
+                    logger.warning(
+                        "UCI handshake timed out after %.1fs for %r; retrying once",
+                        self.uci_timeout,
+                        self.launch_command,
+                    )
+                    continue
+                raise RuntimeError(
+                    f"Failed to initialize UCI engine ({self.launch_command}): "
+                    f"{self._describe_init_error(e)}"
+                ) from e
+            except Exception as e:
+                raise RuntimeError(
+                    f"Failed to initialize UCI engine ({self.launch_command}): "
+                    f"{self._describe_init_error(e)}"
+                ) from e
 
     def play(self, board, time_limit: float = 0.1, depth: Optional[int] = None, skill=None):
         if self.engine is None:
@@ -211,7 +266,7 @@ class RatedUciOpponentAdapter(UciEngineAdapter):
         skill_level: Optional[int] = None,
         opponent: Optional[Opponent] = None,
         *,
-        uci_timeout: float = 10.0,
+        uci_timeout: float = DEFAULT_UCI_TIMEOUT,
     ):
         self.uci_elo = uci_elo
         self.skill_level = skill_level if skill_level is not None else 0
@@ -266,11 +321,16 @@ class EvalEngineAdapter(UciEngineAdapter):
 class OpponentEngineManager:
     """Spawn or reconfigure opponent engines; release() tears down all subprocesses."""
 
-    def __init__(self, *, uci_timeout: float = 10.0):
+    def __init__(self, *, uci_timeout: float = DEFAULT_UCI_TIMEOUT):
         self.uci_timeout = uci_timeout
         self._current_id: Optional[str] = None
         self._adapters: OrderedDict[str, UciEngineAdapter] = OrderedDict()
         self._current_opponent: Optional[Opponent] = None
+        # One lock serializes spawn + strength-configure + move on pooled
+        # adapters: concurrent games share a single Stockfish subprocess per
+        # pool, so an interleaved reconfigure from another game must not land
+        # between this game's configure and its search.
+        self._lock = threading.RLock()
 
     def _spawn_adapter(self, opponent: Opponent) -> UciEngineAdapter:
         if opponent.type in ("stockfish", "stockfish_harness"):
@@ -315,36 +375,39 @@ class OpponentEngineManager:
         if opponent.type == "random":
             raise ValueError("Random opponents do not use UCI adapters")
 
-        pool_key = _adapter_pool_key(opponent)
-        adapter = self._adapters.get(pool_key)
-        if adapter is None:
-            adapter = self._spawn_adapter(opponent)
-            self._adapters[pool_key] = adapter
-        else:
-            self._adapters.move_to_end(pool_key)
+        with self._lock:
+            pool_key = _adapter_pool_key(opponent)
+            adapter = self._adapters.get(pool_key)
+            if adapter is None:
+                adapter = self._spawn_adapter(opponent)
+                self._adapters[pool_key] = adapter
+            else:
+                self._adapters.move_to_end(pool_key)
 
-        self._current_id = opponent.id
-        self._current_opponent = opponent
-        if opponent.type in ("stockfish", "stockfish_harness", "uci_elo", "inverse_sf"):
-            configure_opponent_strength(adapter.engine, opponent)
-        return adapter
+            self._current_id = opponent.id
+            self._current_opponent = opponent
+            if opponent.type in ("stockfish", "stockfish_harness", "uci_elo", "inverse_sf"):
+                configure_opponent_strength(adapter.engine, opponent)
+            return adapter
 
     def live_adapter_count(self) -> int:
         return len(self._adapters)
 
     def trim(self, max_adapters: int) -> None:
         """Drop least-recently-used pooled adapters until at most max_adapters remain."""
-        limit = max(0, int(max_adapters))
-        while len(self._adapters) > limit:
-            _key, adapter = self._adapters.popitem(last=False)
-            adapter.quit()
+        with self._lock:
+            limit = max(0, int(max_adapters))
+            while len(self._adapters) > limit:
+                _key, adapter = self._adapters.popitem(last=False)
+                adapter.quit()
 
     def release(self):
-        for adapter in self._adapters.values():
-            adapter.quit()
-        self._adapters.clear()
-        self._current_id = None
-        self._current_opponent = None
+        with self._lock:
+            for adapter in self._adapters.values():
+                adapter.quit()
+            self._adapters.clear()
+            self._current_id = None
+            self._current_opponent = None
 
     def play(
         self,
@@ -357,17 +420,18 @@ class OpponentEngineManager:
             move = random.choice(list(board.legal_moves))
             return chess.engine.PlayResult(move, None)
 
-        if opponent.type == "inverse_sf":
-            adapter = self.get_adapter(opponent)
-            move = play_inverse_sf_move(adapter.engine, board, opponent.inverse)
-            return chess.engine.PlayResult(move, None)
+        with self._lock:
+            if opponent.type == "inverse_sf":
+                adapter = self.get_adapter(opponent)
+                move = play_inverse_sf_move(adapter.engine, board, opponent.inverse)
+                return chess.engine.PlayResult(move, None)
 
-        adapter = self.get_adapter(opponent)
-        if opponent.type in ("stockfish", "stockfish_harness", "uci_elo"):
-            configure_opponent_strength(adapter.engine, opponent)
-        return play_opponent_move(
-            adapter, opponent, board, time_limit=time_limit, harness_override=harness_override
-        )
+            adapter = self.get_adapter(opponent)
+            if opponent.type in ("stockfish", "stockfish_harness", "uci_elo"):
+                configure_opponent_strength(adapter.engine, opponent)
+            return play_opponent_move(
+                adapter, opponent, board, time_limit=time_limit, harness_override=harness_override
+            )
 
 
 # Backward-compatible alias used by tests and MCP init
