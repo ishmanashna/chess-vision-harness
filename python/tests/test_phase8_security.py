@@ -40,11 +40,12 @@ def test_safe_logout_path(raw, expected):
     assert safe_logout_path(raw) == expected
 
 
-def test_game_view_static_shell_has_no_embedded_id(spectator_client):
+def test_game_view_rejects_invalid_id_without_reflecting_it(spectator_client):
     client = spectator_client
     # Path segment must not contain '/' (would become a sub-route).
     bad = client.get("/g/%22%3E%3Cscript%3Ealert(1)")
-    assert bad.status_code == 200
+    assert bad.status_code == 404
+    assert bad.json() == {"detail": "Game not found"}
     assert "<script>alert(1)" not in bad.text
 
 

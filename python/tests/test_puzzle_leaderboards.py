@@ -193,7 +193,8 @@ def test_puzzles_launcher_page_deleted_launch_is_dropdown():
                    '<option value="playground">Playground</option>',
                    '<option value="puzzles">Puzzles</option>',
                    '<option value="identify">Board identification</option>',
-                   "Select your model", "Display name"):
+                   'id="model-select"', 'data-playground-nickname',
+                   'name="human_nickname"', 'name="new_model_name"'):
         assert needle in text, needle
     assert "data-launch-flow" not in text
     assert "launcher-model-select" not in text
@@ -270,11 +271,13 @@ def test_pages_middleware_unknown_api_returns_json_404():
     assert "flow=playground" in text
 
 
-def test_puzzle_watch_joins_performance_by_model_id():
+def test_puzzle_watch_joins_puzzle_rating_by_model_id():
     text = (ROOT / "public-site" / "js" / "puzzle-watch.js").read_text(encoding="utf-8")
     assert "state.model_id" in text
     assert "agents.find((a) => a.id === modelId)" in text
-    assert "mean_play_rating" in text
+    assert 'fetchSpecialtyLeaderboard("puzzles")' in text
+    assert "Number(agent.rating)" in text
+    assert "mean_play_rating" not in text
 
 
 def test_leaderboard_page_is_unified_no_tabs():

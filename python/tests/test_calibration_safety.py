@@ -9,6 +9,7 @@ import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
+from chess_harness import continuous_calibration
 from chess_harness.calibration_view import get_calibration_status, get_calibration_status_live
 from chess_harness.continuous_calibration import (
     PARALLEL_CONFIRM_ABOVE,
@@ -148,20 +149,32 @@ def test_pairing_mode_locked_while_running(spectator_client):
         mgr._active_engines.discard("test-engine")
 
 
-def test_high_parallel_requires_confirm_on_api(spectator_client):
+def test_high_parallel_requires_confirm_on_api(spectator_client, monkeypatch):
+    # Model both gates explicitly; the hosted runner may only have two CPUs.
+    monkeypatch.setattr(continuous_calibration, "PARALLEL_CONFIRM_ABOVE", 2)
+    monkeypatch.setattr(continuous_calibration, "parallel_hard_cap", lambda: 4)
+    monkeypatch.setattr(continuous_calibration, "PROCESS_POOL_WORKERS", 3)
     client = spectator_client
     host = {"Host": "127.0.0.1:8765"}
-    parallel = PARALLEL_CONFIRM_ABOVE + 1
+    parallel = 3
     denied = client.post(
         f"/api/calibration/continuous/stockfish-handicap:noise10/start?parallel={parallel}",
         headers=host,
     )
     assert denied.status_code == 400
+    assert "requires confirm=1" in denied.json()["detail"]
+    over_budget = client.post(
+        "/api/calibration/continuous/stockfish-handicap:noise10/start?parallel=4&confirm=1",
+        headers=host,
+    )
+    assert over_budget.status_code == 400
+    assert "fleet parallel would exceed cap" in over_budget.json()["detail"]
     ok = client.post(
         f"/api/calibration/continuous/stockfish-handicap:noise10/start?parallel={parallel}&confirm=1",
         headers=host,
     )
-    assert ok.status_code == 200
+    assert ok.status_code == 200, ok.text
+    assert ok.json()["parallel"] == parallel
     client.post("/api/calibration/stop-all", headers=host)
 
 

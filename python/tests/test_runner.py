@@ -231,7 +231,8 @@ def test_runner_rpd_stops_without_live_game(runner_env):
     assert second[0]["reason"] == "quota"
 
 
-def test_illegal_model_output_logged_and_next_game(runner_env):
+@pytest.mark.parametrize("bad_move", ["xxxx", "e2e5"], ids=["malformed", "illegal"])
+def test_illegal_model_output_logged_and_next_game(runner_env, bad_move):
     from chess_harness.runner.adapters.stub import StubAdapter
     from chess_harness.runner.config import load_runner_config
     from chess_harness.runner.keys import ensure_harness_key
@@ -257,7 +258,7 @@ def test_illegal_model_output_logged_and_next_game(runner_env):
     )
     logger = RunnerLog(runner_env["harness_dir"] / "runner" / "runner.jsonl")
     quota = QuotaTracker(rpm=60, rpd=500)
-    illegal = StubAdapter(moves=["xxxx"])
+    illegal = StubAdapter(moves=[bad_move])
     outcome = play_game(http, illegal, slot, quota, logger)
     assert outcome["reason"] == "illegal_move"
     assert (runner_env["harness_dir"] / "runner" / "runner.jsonl").is_file()

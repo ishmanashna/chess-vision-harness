@@ -14,7 +14,7 @@ def test_home_serves_public_shell(create_client):
     client, _ = create_client
     resp = client.get("/")
     assert resp.status_code == 200
-    assert "What this is" in resp.text
+    assert 'id="home-benchmark-table"' in resp.text
     assert 'data-leaderboard' in resp.text
     assert "site-header" in resp.text
 
