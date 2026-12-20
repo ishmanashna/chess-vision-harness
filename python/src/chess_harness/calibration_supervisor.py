@@ -71,6 +71,7 @@ def _spawn_worker_process() -> subprocess.Popen:
         cwd=str(Path(__file__).resolve().parent.parent.parent.parent),
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
+        creationflags=subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0,
     )
     _write_pid(proc.pid)
     return proc
