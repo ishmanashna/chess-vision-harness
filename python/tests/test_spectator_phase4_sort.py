@@ -55,12 +55,12 @@ def test_home_and_leaderboard_sortable_headers(create_client):
     home = client.get("/").text
     assert 'script src="/js/table-sort.js"' in home
     assert 'data-sort="name"' in home
-    assert 'data-sort="elo"' in home
+    assert 'data-sort="elo"' not in home
     assert 'data-sort="mean_accuracy"' in home
     assert 'data-sort="mean_play_rating"' in home
     assert 'data-sort="puzzle_rating"' in home
-    assert 'data-sort="identify_mean_accuracy"' in home
-    assert 'data-sort="games"' not in home
+    assert 'data-sort="games"' in home
+    assert 'data-sort="identify_mean_accuracy"' not in home
     # Rank column stays non-sortable.
     assert re.search(r"<th scope=\"col\">#</th>", home)
     assert "data-sort=\"#\"" not in home

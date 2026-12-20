@@ -1178,6 +1178,8 @@ async def calibration_rebuild_accuracy_map():
 @app.get("/g/{game_id}", response_class=HTMLResponse)
 async def game_view(game_id: str, request: Request):
     """Static shell from public-site/g/; game data via /api/games/*."""
+    if not game_manager.validate_game_id(game_id):
+        raise HTTPException(404, "Game not found")
     state = game_manager.load_state(game_id)
     if state and packed_game_forbidden(request, state):
         raise HTTPException(404, "Game not found")

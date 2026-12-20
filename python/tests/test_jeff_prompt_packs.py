@@ -14,12 +14,13 @@ from chess_harness.runner.adapters.jeff_council import JeffCouncilAdapter
 
 
 def test_jeff_packs_load():
-    for pid in ("ja", "jb", "jc", "jd", "ji", "j2", "je"):
+    for pid in ("ja", "jb", "jc", "jd", "ji", "j2", "j2_double", "je"):
         pack = load_pack(pid)
         assert pack.family == "jeff"
         assert is_jeff_family(pack)
         assert pack_family(pid) == "jeff"
-    assert load_pack("j2").duplicate_board is True
+    assert load_pack("j2").duplicate_board is False
+    assert load_pack("j2_double").duplicate_board is True
     je = load_pack("je")
     assert je.kind == "jeff_council"
     assert je.seat_packs == ("jb", "jc", "jd")

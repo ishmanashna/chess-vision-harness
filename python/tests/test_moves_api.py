@@ -167,7 +167,9 @@ def test_spectator_moves_all_game_types(moves_client, monkeypatch):
     assert avaa_resp.status_code == 200
     avaa_body = avaa_resp.json()
     assert avaa_body["plies"] == 1
-    assert avaa_body["move_rows"] == [{"num": 1, "white": "e4", "black": ""}]
+    assert avaa_body["move_rows"] == [
+        {"num": 1, "white": "e4", "black": "", "white_ply": 1, "black_ply": None}
+    ]
     assert avaa_body["plies_detail"] == [{"uci": "e2e4", "san": "e4"}]
 
     game_id = _create_human_game(client, ave_key, monkeypatch)
@@ -177,7 +179,9 @@ def test_spectator_moves_all_game_types(moves_client, monkeypatch):
     assert resp.status_code == 200, resp.text
     body = resp.json()
     assert body["plies"] == 1
-    assert body["move_rows"] == [{"num": 1, "white": "e4", "black": ""}]
+    assert body["move_rows"] == [
+        {"num": 1, "white": "e4", "black": "", "white_ply": 1, "black_ply": None}
+    ]
     assert body["plies_detail"] == [{"uci": "e2e4", "san": "e4"}]
     assert "fen" not in body
     assert "start_fen" in body

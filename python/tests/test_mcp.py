@@ -136,7 +136,8 @@ def test_mcp_idle_prune_and_release_parity(mcp, tmp_path, monkeypatch):
         release_calls.clear()
         trim_calls.clear()
         await mcp.handle_tool_call("chess_status", {"game_id": game_id})
-        assert not prune_calls
+        # Status shares the documented idle expiry rules with the HTTP adapter.
+        assert prune_calls == [True]
         assert not release_calls
         assert not trim_calls
 

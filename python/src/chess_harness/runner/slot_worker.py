@@ -42,7 +42,7 @@ def _classify_move_reject(err: str) -> str:
         return "opponent_failed"
     if "not your turn" in low:
         return "not_your_turn"
-    if "illegal" in low or "failed to make move" in low:
+    if "illegal" in low or "failed to make move" in low or "invalid move format:" in low:
         return "illegal_move"
     return "move_rejected"
 
